@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Backup Manager</title>
+  <script>
+    (() => {
+      const saved = localStorage.getItem('backup-theme');
+      const preferred = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = saved || preferred;
+    })();
+  </script>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/backup-favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-user="{{ user_name }}">
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="header-main">
+        <a class="brand" href="/" aria-label="Backup Manager">
+          <img src="{{ url_for('static', filename='img/backup-logo.png') }}" alt="">
+          <span><strong>Backup</strong><small id="headerContext">Backups</small></span>
+        </a>
+
+        <div class="profile-switcher">
+          <span id="profileStatusDot" class="status-dot muted" aria-hidden="true"></span>
+          <select id="profileSelect" aria-label="Perfil ativo" disabled>
+            <option value="">Nenhum perfil</option>
+          </select>
+          <button id="quickNewProfileButton" class="icon-button" type="button" title="Novo perfil" aria-label="Novo perfil">＋</button>
+        </div>
+
+        <button id="themeToggle" class="icon-button" type="button" aria-label="Alternar tema" title="Alternar tema">
+          <span class="theme-light">☾</span><span class="theme-dark">☀</span>
+        </button>
+      </div>
+
+      <nav class="app-nav" aria-label="Navegação principal">
+        <button class="nav-button active" data-view="backups" type="button">Backups</button>
+        <button class="nav-button" data-view="profiles" type="button">Perfis</button>
+        <button class="nav-button" data-view="history" type="button">Histórico</button>
+      </nav>
+    </header>
+
+    <div id="globalMessage" class="notice notice-error" hidden role="alert"></div>
+
+    <section id="dashboardPanel" class="panel view-panel">
+      <div class="panel-heading compact-heading">
+        <div>
+          <h1>Backups</h1>
+          <p id="profileSummary">Crie um perfil para começar.</p>
+        </div>
+        <div class="heading-actions">
+          <button id="executeAllButton" class="button button-secondary" type="button" disabled>Executar todos</button>
+          <button id="openNewBackupButton" class="button button-primary" type="button" disabled>＋ Backup</button>
+        </div>
+      </div>
+
+      <div id="noProfileState" class="empty-state" hidden>
+        <div class="empty-icon">◎</div>
+        <strong>Crie seu primeiro perfil</strong>
+        <span>Escolha o disco que receberá os backups.</span>
+        <button id="firstProfileButton" class="button button-primary" type="button">Criar perfil</button>
+      </div>
+
+      <div id="selectionToolbar" class="selection-toolbar" hidden>
+        <label><input id="selectAllCheckbox" type="checkbox"> <span id="selectionCount">0 selecionados</span></label>
+        <button id="executeSelectedButton" class="button button-primary button-small" type="button" disabled>Executar</button>
+      </div>
+
+      <section id="progressPanel" class="execution-panel" hidden aria-live="polite">
+        <div class="progress-header">
+          <div class="progress-copy">
+            <span id="statusBadge" class="status-badge status-running">Preparando</span>
+            <strong id="progressTitle">Preparando backups</strong>
+            <small id="progressRoute"></small>
+          </div>
+          <strong id="percentText" class="percent-text">0%</strong>
+        </div>
+        <div id="progressTrack" class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressBar" class="progress-bar"></div></div>
+        <div class="progress-line"><span id="currentLabel">Preparando...</span><small id="transferText">Aguardando</small></div>
+        <div class="stats-row">
+          <span><b id="backupsStat">0 / 0</b> backups</span>
+          <span><b id="processedStat">0 / 0</b> arquivos</span>
+          <span><b id="copiedStat">0</b> copiados</span>
+          <span><b id="failedStat">0</b> falhas</span>
+          <span><b id="elapsedStat">0s</b></span>
+        </div>
+        <div id="resultNotice" class="notice" hidden></div>
+        <details class="execution-details"><summary>Detalhes</summary><pre id="logContent"></pre></details>
+        <div class="progress-actions">
+          <button id="cancelBatchButton" class="button button-danger button-small" type="button">Cancelar</button>
+          <button id="closeProgressButton" class="button button-secondary button-small" type="button" hidden>Fechar</button>
+        </div>
+      </section>
+
+      <div id="presetList" class="preset-list" aria-live="polite"></div>
+      <div id="emptyPresets" class="empty-state" hidden>
+        <div class="empty-icon">↻</div>
+        <strong>Nenhum backup neste perfil</strong>
+        <button id="emptyNewBackupButton" class="button button-primary" type="button">Criar backup</button>
+      </div>
+    </section>
+
+    <section id="profilesPanel" class="panel view-panel" hidden>
+      <div class="panel-heading compact-heading">
+        <div><h1>Perfis</h1><p>Um perfil identifica o destino correto.</p></div>
+        <button id="openNewProfileButton" class="button button-primary" type="button">＋ Perfil</button>
+      </div>
+      <div id="profileList" class="profile-list"></div>
+      <div id="emptyProfiles" class="empty-state" hidden><strong>Nenhum perfil criado</strong></div>
+    </section>
+
+    <section id="historyPanel" class="panel view-panel" hidden>
+      <div class="panel-heading compact-heading">
+        <div><h1>Histórico</h1><p>Últimas execuções do perfil.</p></div>
+        <button id="refreshHistoryButton" class="button button-secondary button-small" type="button">Atualizar</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+      <div id="emptyHistory" class="empty-state" hidden><strong>Nenhuma execução registrada</strong></div>
+    </section>
+
+    <section id="backupSetupPanel" class="panel form-panel" hidden>
+      <div class="panel-heading compact-heading"><div><h1 id="backupSetupTitle">Novo backup</h1><p>Escolha as origens e a subpasta.</p></div></div>
+      <form id="backupForm" class="compact-form" novalidate>
+        <div class="form-grid two-columns">
+          <label class="field"><span>Nome</span><input id="backupName" maxlength="80" autocomplete="off" placeholder="Documentos" required></label>
+          <label class="field"><span>Perfil</span><select id="backupProfile" required></select></label>
+        </div>
+
+        <div class="field">
+          <div class="field-heading"><span>Origens</span><button id="addSourceButton" class="button button-secondary button-small" type="button">＋ Origem</button></div>
+          <div id="sourceRows" class="source-rows"></div>
+        </div>
+
+        <div class="form-grid two-columns">
+          <label class="field"><span>Subpasta no perfil</span><input id="destinationSubdirectory" autocomplete="off" placeholder="Ex.: Documentos"></label>
+          <label class="field"><span>Quando existir</span>
+            <select id="copyMode">
+              <option value="update">Atualizar alterados</option>
+              <option value="skip">Manter existente</option>
+              <option value="overwrite">Sempre substituir</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="formError" class="notice notice-error" hidden role="alert"></div>
+        <div class="form-actions"><button id="cancelBackupSetupButton" class="button button-quiet" type="button">Cancelar</button><button id="saveBackupButton" class="button button-primary" type="submit">Salvar</button></div>
+      </form>
+    </section>
+
+    <section id="profileSetupPanel" class="panel form-panel" hidden>
+      <div class="panel-heading compact-heading"><div><h1 id="profileSetupTitle">Novo perfil</h1><p>Vincule uma pasta de destino.</p></div></div>
+      <form id="profileForm" class="compact-form" novalidate>
+        <label class="field"><span>Nome</span><input id="profileName" maxlength="60" autocomplete="off" placeholder="HD externo" required></label>
+        <label class="field"><span>Destino</span>
+          <div class="path-control"><input id="profileDestination" autocomplete="off" spellcheck="false" placeholder="Selecione uma pasta" required><button id="selectProfileDestinationButton" class="button button-secondary" type="button">Selecionar</button></div>
+        </label>
+        <div class="marker-note"><span>✓</span><small>O aplicativo criará um marcador oculto para reconhecer este destino.</small></div>
+        <div id="profileFormError" class="notice notice-error" hidden role="alert"></div>
+        <div class="form-actions"><button id="cancelProfileSetupButton" class="button button-quiet" type="button">Cancelar</button><button id="saveProfileButton" class="button button-primary" type="submit">Salvar</button></div>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="pathDialog" class="path-dialog">
+    <div class="dialog-shell">
+      <header class="dialog-header"><div><small>EXPLORADOR</small><h2 id="dialogTitle">Selecionar pasta</h2></div><button id="closeDialogButton" class="icon-button" type="button" aria-label="Fechar">×</button></header>
+      <div class="browser-toolbar">
+        <button id="rootButton" class="icon-button" type="button" title="Locais">⌂</button>
+        <button id="parentButton" class="icon-button" type="button" title="Voltar">↑</button>
+        <input id="browserPath" type="text" spellcheck="false" aria-label="Caminho">
+        <button id="goButton" class="button button-secondary button-small" type="button">Abrir</button>
+        <button id="newFolderButton" class="button button-secondary button-small" type="button" disabled>＋ Pasta</button>
+      </div>
+      <div class="browser-preferences"><label><input id="showHiddenCheckbox" type="checkbox"> Ocultos</label><small id="hiddenItemsInfo"></small></div>
+      <div id="browserStatus" class="browser-status" hidden></div>
+      <div id="newFolderForm" class="new-folder-form" hidden><input id="newFolderName" maxlength="255" placeholder="Nome da pasta"><button id="createFolderButton" class="button button-primary button-small" type="button">Criar</button><button id="cancelFolderButton" class="button button-quiet button-small" type="button">Cancelar</button></div>
+      <div id="browserMessage" class="notice notice-error browser-notice" hidden role="alert"></div>
+      <div id="browserEntries" class="browser-entries" role="listbox"></div>
+      <footer class="dialog-footer"><span id="selectionHint">Selecione um local.</span><div><button id="cancelDialogButton" class="button button-quiet" type="button">Cancelar</button><button id="chooseCurrentButton" class="button button-primary" type="button">Usar</button></div></footer>
+    </div>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

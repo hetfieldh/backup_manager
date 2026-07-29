@@ -1,0 +1,105 @@
+# -----------------------------------------------------------------------------
+# Backup Manager
+# Python, Flask, SQLite, testes e empacotamento multiplataforma
+# -----------------------------------------------------------------------------
+
+# Ambientes virtuais
+.venv/
+venv/
+env/
+ENV/
+
+# Cache e bytecode Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.tox/
+.nox/
+
+# Cobertura e relatórios de testes
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+pytest-report.xml
+
+# Bancos e arquivos auxiliares do SQLite
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+
+# Dados locais gerados pela aplicação
+# Mantém a pasta no repositório, mas não versiona seu conteúdo.
+data/*
+!data/.gitkeep
+
+# Identificador criado nos destinos de backup
+.backup-manager-target.json
+.backup-manager-target.json.*.tmp
+
+# Logs, arquivos temporários e cópias incompletas
+*.log
+logs/
+*.tmp
+*.temp
+*.part
+*.bak
+*.swp
+*.swo
+*~
+
+# Variáveis locais e segredos
+.env
+.env.*
+!.env.example
+
+# Empacotamento e distribuição Python
+build/
+dist/
+downloads/
+*.egg-info/
+.eggs/
+*.egg
+pip-wheel-metadata/
+
+# Instaladores e executáveis gerados
+*.exe
+*.msi
+*.dmg
+*.pkg
+*.AppImage
+
+# IDEs e editores
+.vscode/
+.idea/
+*.code-workspace
+
+# Arquivos do sistema operacional
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Metadados do macOS
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+
+# Arquivos locais opcionais do projeto
+instance/
+.local/
